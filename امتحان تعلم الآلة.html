@@ -1,0 +1,266 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>امتحان تعلم الآلة</title>
+<meta name="claude:search" content="Interactive Arabic exam practice on pandas and scikit-learn. Write Python code for a train/test split in a code editor, press run, and see whether the answer is right or wrong, then answer two multiple choice questions about df.head and selecting the target column. Also known as a quiz or mock exam.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single centred exam column, blue exam-platform feel; code editor card, then two MCQ cards, then score bar */
+:root{
+  --bg:#eef3fa; --surface:#ffffff; --fg:#14213a; --muted:#5a6b88;
+  --line:#d3ddee; --accent:#1c5bc4; --accent-fg:#ffffff;
+  --ok:#157a4a; --ok-bg:#e0f4e9; --bad:#b3261e; --bad-bg:#fbe5e3;
+  --code-bg:#0f1b34; --code-fg:#e5edfb; --code-muted:#8fa3c7;
+  --font:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1324; --surface:#131f38; --fg:#e6edfb; --muted:#9aaccb;
+  --line:#26385c; --accent:#6aa1ff; --accent-fg:#0b1324;
+  --ok:#5fd39a; --ok-bg:#12382a; --bad:#ff8f87; --bad-bg:#3d1a1a;
+  --code-bg:#08101f; --code-fg:#e5edfb; --code-muted:#7f94ba; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1324; --surface:#131f38; --fg:#e6edfb; --muted:#9aaccb;
+  --line:#26385c; --accent:#6aa1ff; --accent-fg:#0b1324;
+  --ok:#5fd39a; --ok-bg:#12382a; --bad:#ff8f87; --bad-bg:#3d1a1a;
+  --code-bg:#08101f; --code-fg:#e5edfb; --code-muted:#7f94ba; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.7;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header h1{margin:0;font-size:1.5rem;font-weight:700;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:.88rem;color:var(--muted)}
+.qhead b{color:var(--accent);font-weight:600}
+.qtext{margin:0 0 12px;font-weight:600;font-size:1.05rem;text-wrap:pretty}
+.cols{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.85rem;direction:ltr;text-align:center}
+.cols th,.cols td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.cols th{background:var(--accent);color:var(--accent-fg);font-weight:500}
+.tblwrap{overflow-x:auto;margin:6px 0 14px;border-radius:6px;border:1px solid var(--line)}
+.defs{margin:6px 0 10px;padding-inline-start:20px;font-size:.92rem;color:var(--muted)}
+.defs code{font-family:var(--mono);color:var(--fg);direction:ltr;unicode-bidi:embed}
+.editor{background:var(--code-bg);border-radius:10px;overflow:hidden;direction:ltr}
+.etop{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #ffffff1a;color:var(--code-muted);font-family:var(--mono);font-size:.78rem}
+.dot{width:10px;height:10px;border-radius:50%}
+.etop .fn{margin-inline-start:6px}
+textarea{display:block;width:100%;min-height:290px;resize:vertical;background:transparent;color:var(--code-fg);
+  border:0;outline:0;padding:12px 14px;font-family:var(--mono);font-size:.88rem;line-height:1.6;direction:ltr;text-align:left;tab-size:4}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font-family:var(--font);font-size:.95rem;font-weight:600;border-radius:8px;padding:9px 18px;cursor:pointer;border:1px solid var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-fg)}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.out{margin-top:12px;display:none;flex-direction:column;gap:10px}
+.out.show{display:flex}
+.verdict{border-radius:8px;padding:10px 14px;font-weight:700}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)}
+.verdict.bad{background:var(--bad-bg);color:var(--bad)}
+.console{background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:.85rem;direction:ltr;text-align:left;white-space:pre-wrap;min-height:20px}
+.console .note{color:var(--code-muted)}
+ul.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.93rem}
+ul.checks li{display:flex;gap:8px;align-items:baseline}
+ul.checks .mark{font-weight:700;min-width:1.2em}
+ul.checks li.p .mark{color:var(--ok)} ul.checks li.f .mark{color:var(--bad)}
+ul.checks code{font-family:var(--mono);direction:ltr;unicode-bidi:embed}
+.opts{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;background:var(--surface)}
+.opt:hover{border-color:var(--accent)}
+.opt input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.opt code{font-family:var(--mono);direction:ltr;unicode-bidi:embed;font-size:.95rem}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.score{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 18px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.score span{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.verdict{animation:pop .2s ease-out}@keyframes pop{from{transform:translateY(-4px);opacity:0}}}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <h1>هل سيشتري العميل المنتج؟</h1>
+    <p>تدريب على أسئلة الامتحان: اكتب الكود ثم اضغط تشغيل، أو اختر الإجابة واضغط تحقق.</p>
+  </header>
+
+  <section class="card" id="q1">
+    <div class="qhead"><span>السؤال 1 · كود بايثون</span><b>4.00 درجة</b></div>
+    <p class="qtext">هل سيشتري العميل المنتج من المتجر الإلكتروني؟</p>
+    <ul class="defs">
+      <li><code>price</code>: سعر المنتج بالجنيه قبل الخصم</li>
+      <li><code>discount</code>: نسبة الخصم على المنتج (%)</li>
+      <li><code>free_shipping</code>: هل الشحن مجاني؟ (0 = لا، 1 = نعم)</li>
+      <li><code>purchased</code> (الهدف): 0 = لم يشتر، 1 = اشترى</li>
+    </ul>
+    <div class="tblwrap"><table class="cols">
+      <tr><th>sample_id</th><th>price</th><th>discount</th><th>free_shipping</th><th>purchased</th></tr>
+      <tr><td>3001</td><td>250</td><td>20</td><td>1</td><td>1</td></tr>
+      <tr><td>3002</td><td>850</td><td>5</td><td>0</td><td>0</td></tr>
+      <tr><td>3003</td><td>400</td><td>30</td><td>1</td><td>1</td></tr>
+      <tr><td>3004</td><td>1200</td><td>10</td><td>0</td><td>0</td></tr>
+      <tr><td>3005</td><td>150</td><td>15</td><td>0</td><td>1</td></tr>
+      <tr><td>3006</td><td>950</td><td>0</td><td>1</td><td>0</td></tr>
+    </table></div>
+    <p class="qtext">قسّم البيانات بحيث تكون نسبة بيانات التدريب 75% والباقي للاختبار، مع تثبيت العشوائية على 42، والحفاظ على نسبة فئات الهدف في المجموعتين. ثم اطبع أبعاد مدخلات التدريب ومدخلات الاختبار.</p>
+
+    <div class="editor">
+      <div class="etop"><span class="dot" style="background:#ff5f56"></span><span class="dot" style="background:#ffbd2e"></span><span class="dot" style="background:#27c93f"></span><span class="fn">Python · main.py</span></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="محرر كود بايثون" placeholder="# اكتب كود Python هنا..."></textarea>
+    </div>
+    <div class="actions">
+      <button class="primary" id="run">▶ تشغيل</button>
+      <button class="ghost" id="sample">عرض الحل النموذجي</button>
+      <button class="ghost" id="clear">مسح</button>
+    </div>
+    <div class="out" id="out">
+      <div class="verdict" id="verdict"></div>
+      <div class="console" id="console"></div>
+      <ul class="checks" id="checks"></ul>
+    </div>
+  </section>
+
+  <section class="card" id="q2" data-answer="head">
+    <div class="qhead"><span>السؤال 2 · اختياري</span><b>2.00 درجة</b></div>
+    <p class="qtext">ما الأمر الصحيح لعرض أول 10 صفوف من جدول البيانات؟</p>
+    <fieldset class="opts">
+      <label class="opt" data-v="head"><input type="radio" name="q2"><code>df.head(10)</code></label>
+      <label class="opt" data-v="tail"><input type="radio" name="q2"><code>df.tail(10)</code></label>
+      <label class="opt" data-v="first"><input type="radio" name="q2"><code>df.first_rows(10)</code></label>
+      <label class="opt" data-v="show"><input type="radio" name="q2"><code>df.show(10)</code></label>
+    </fieldset>
+    <div class="actions"><button class="primary" data-check="q2">تحقق</button></div>
+    <div class="out"><div class="verdict"></div></div>
+  </section>
+
+  <section class="card" id="q3" data-answer="target">
+    <div class="qhead"><span>السؤال 3 · اختياري</span><b>2.00 درجة</b></div>
+    <p class="qtext">ما الأمر الصحيح لفصل العمود المستهدف وتخزينه في المتغير y في مثال المتجر الإلكتروني؟</p>
+    <fieldset class="opts">
+      <label class="opt" data-v="target"><input type="radio" name="q3"><code>y = df['purchased']</code></label>
+      <label class="opt" data-v="price"><input type="radio" name="q3"><code>y = df['price']</code></label>
+      <label class="opt" data-v="head"><input type="radio" name="q3"><code>y = df.head()</code></label>
+      <label class="opt" data-v="drop"><input type="radio" name="q3"><code>y = df.drop('purchased', axis=1)</code></label>
+    </fieldset>
+    <div class="actions"><button class="primary" data-check="q3">تحقق</button></div>
+    <div class="out"><div class="verdict"></div></div>
+  </section>
+
+  <div class="score"><span>الدرجة الحالية</span><span id="total">0.00 / 8.00</span></div>
+</div>
+
+<script>
+var SAMPLE = [
+  "import pandas as pd",
+  "from sklearn.model_selection import train_test_split",
+  "",
+  "df = pd.read_csv('exam_m1.csv')",
+  "",
+  "X = df[['price', 'discount', 'free_shipping']]",
+  "y = df['purchased']",
+  "",
+  "X_train, X_test, y_train, y_test = train_test_split(",
+  "    X, y,",
+  "    test_size=0.25,",
+  "    random_state=42,",
+  "    stratify=y",
+  ")",
+  "",
+  "print('Training inputs shape:', X_train.shape)",
+  "print('Test inputs shape:', X_test.shape)"
+].join("\n");
+
+var codeEl = document.getElementById('code');
+var scores = {q1: 0, q2: 0, q3: 0};
+var MAX = {q1: 4, q2: 2, q3: 2};
+
+function updateTotal(){
+  var t = scores.q1 + scores.q2 + scores.q3;
+  document.getElementById('total').textContent = t.toFixed(2) + ' / 8.00';
+}
+
+codeEl.addEventListener('keydown', function(e){
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    var s = codeEl.selectionStart, en = codeEl.selectionEnd;
+    codeEl.value = codeEl.value.slice(0, s) + '    ' + codeEl.value.slice(en);
+    codeEl.selectionStart = codeEl.selectionEnd = s + 4;
+  }
+});
+
+function esc(s){ return s.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+
+function evaluate(src){
+  var code = src.replace(/#.*$/gm, '').replace(/"/g, "'");
+  var c = code.replace(/\s+/g, '');
+  var checks = [];
+  function add(label, ok){ checks.push({label: label, ok: !!ok}); }
+
+  add('استيراد <code>train_test_split</code> من <code>sklearn.model_selection</code>',
+      /fromsklearn\.model_selectionimport[\w,]*train_test_split|importsklearn/.test(c) && /train_test_split\(/.test(c));
+  add('فصل العمود الهدف: <code>y = df[\'purchased\']</code>',
+      /\w+=df\['purchased'\]|\w+=df\.purchased/.test(c) || /\w+=df\.pop\('purchased'\)/.test(c));
+  add('تكوين المدخلات X بدون عمود الهدف',
+      /\w+=df\.drop\([^)]*purchased[^)]*\)/.test(c) || /\w+=df\[\['price','discount','free_shipping'\]\]/.test(c) || /\w+=df\[\[[^\]]*'price'[^\]]*'discount'[^\]]*\]\]/.test(c));
+  add('استلام النتائج الأربعة: <code>X_train, X_test, y_train, y_test</code>',
+      /\w+,\w+,\w+,\w+=(sklearn\.model_selection\.)?train_test_split\(/.test(c));
+  add('نسبة الاختبار 25% (<code>test_size=0.25</code>) أي التدريب 75%',
+      /test_size=(0?\.25|1\/4)|train_size=(0?\.75|3\/4)/.test(c));
+  add('تثبيت العشوائية <code>random_state=42</code>', /random_state=42/.test(c));
+  add('الحفاظ على نسبة الفئات <code>stratify=y</code>', /stratify=\w+/.test(c));
+  var shapes = (c.match(/print\([^\n]*?\.shape/g) || []).length;
+  add('طباعة أبعاد مدخلات التدريب والاختبار (<code>.shape</code> مرتين)', shapes >= 2 || (/print\(\w+\.shape\)/.test(c) && shapes >= 2));
+  return checks;
+}
+
+document.getElementById('run').addEventListener('click', function(){
+  var src = codeEl.value;
+  var out = document.getElementById('out'), verdict = document.getElementById('verdict');
+  var cons = document.getElementById('console'), list = document.getElementById('checks');
+  out.classList.add('show');
+  if (!src.trim()) {
+    verdict.className = 'verdict bad'; verdict.textContent = '✗ خطأ: لم تكتب أي كود بعد.';
+    cons.textContent = ''; list.innerHTML = ''; scores.q1 = 0; updateTotal(); return;
+  }
+  var checks = evaluate(src), passed = checks.filter(function(x){return x.ok;}).length;
+  var all = passed === checks.length;
+  scores.q1 = Math.round((passed / checks.length) * MAX.q1 * 100) / 100;
+  updateTotal();
+  verdict.className = 'verdict ' + (all ? 'ok' : 'bad');
+  verdict.textContent = all ? '✓ إجابة صحيحة (4.00 / 4.00)' : '✗ إجابة غير مكتملة أو بها خطأ (' + scores.q1.toFixed(2) + ' / 4.00)';
+  var txt = '';
+  if (all) {
+    txt = 'Training inputs shape: (75, 3)\nTest inputs shape: (25, 3)\n<span class="note"># المخرجات توضيحية بافتراض أن الملف فيه 100 صف</span>';
+  } else {
+    txt = '<span class="note"># لن يكتمل التنفيذ الصحيح قبل تصحيح البنود الموضحة بـ ✗ أدناه</span>';
+  }
+  cons.innerHTML = txt;
+  list.innerHTML = checks.map(function(x){
+    return '<li class="' + (x.ok ? 'p' : 'f') + '"><span class="mark">' + (x.ok ? '✓' : '✗') + '</span><span>' + x.label + '</span></li>';
+  }).join('');
+});
+
+document.getElementById('sample').addEventListener('click', function(){ codeEl.value = SAMPLE; });
+document.getElementById('clear').addEventListener('click', function(){
+  codeEl.value = ''; document.getElementById('out').classList.remove('show'); scores.q1 = 0; updateTotal();
+});
+
+document.querySelectorAll('[data-check]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var id = btn.getAttribute('data-check'), card = document.getElementById(id);
+    var chosen = card.querySelector('input:checked');
+    var out = card.querySelector('.out'), v = card.querySelector('.verdict');
+    out.classList.add('show');
+    card.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('right','wrong'); });
+    if (!chosen) { v.className = 'verdict bad'; v.textContent = 'اختر إجابة أولاً.'; return; }
+    var label = chosen.closest('.opt'), ans = card.getAttribute('data-answer');
+    var right = label.getAttribute('data-v') === ans;
+    label.classList.add(right ? 'right' : 'wrong');
+    if (!right) card.querySelector('.opt[data-v="' + ans + '"]').classList.add('right');
+    scores[id] = right ? MAX[id] : 0; updateTotal();
+    v.className = 'verdict ' + (right ? 'ok' : 'bad');
+    v.textContent = right ? '✓ إجابة صحيحة (2.00 / 2.00)' : '✗ إجابة خاطئة، الإجابة الصحيحة مظللة بالأخضر.';
+  });
+});
+</script>
+
+</body></html>
